@@ -230,11 +230,11 @@
   }
  },
  "claude_calls": [
-  "1 ok 1d19ff0690e5",
-  "2 ok d6f9c42d65ce",
-  "3 ok cc987b7fdd43",
-  "3 ok 74075704db72",
-  "3 garbage cabf6c886b96",
-  "3 garbage cabf6c886b96"
+  "1 ok 29fba83f2a5b",
+  "2 ok 54dd0f3715a0",
+  "3 ok bc0703a194ce",
+  "3 ok 914f65edde9b",
+  "3 garbage ac90315af63b",
+  "3 garbage ac90315af63b"
  ]
 }
