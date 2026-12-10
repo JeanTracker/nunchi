@@ -324,7 +324,7 @@ pub fn parse_step(text: &str, flow: &Value, turns: &[Turn], t: &Turn) -> Result<
     step.insert("shift".into(), Value::Bool(shift));
     let (title_cut, digest_cut, _) = cuts(&lang_of(flow));
     step.insert("title".into(), s(&one(get(&tu, "title"), title_cut)));
-    // 의사결정 (요구 이력 86·87): 그 턴에 정해진 설계 요건 목록, 4개까지. 누가 정했나 user · agent(제안을 받아들임)는
+    // 의사결정 (요구 이력 86·87·104): 그 턴에 정해진 설계 요건 목록, DECISIONS_KEPT개까지. 누가 정했나 user · agent(제안을 받아들임)는
     // 분석기가 적은 값만 받는다(모르는 값을 사용자로 채우면 사용자가 정한 쪽으로 기운다). 근거는 사용자 말에서 글자 그대로.
     // 칸은 늘 쓴다: 이 칸이 없으면 옛 흐름(확정 턴만 결정, decision 한 줄)으로 본다
     let mut decisions = Vec::new();
@@ -348,7 +348,7 @@ pub fn parse_step(text: &str, flow: &Value, turns: &[Turn], t: &Turn) -> Result<
         }
         let id = format!("D{}-{}", t.index, decisions.len() + 1);
         decisions.push(json!({"id": id, "text": text, "by": by, "quote": one(get(d, "quote"), 80), "replaces": replaces, "from": from, "to": to}));
-        if decisions.len() == 4 {
+        if decisions.len() == DECISIONS_KEPT {
             break;
         }
     }
@@ -451,6 +451,9 @@ fn dropped_item(what: &str, id: Option<&Value>, why: &str, quote: Option<&Value>
     }
     Value::Object(d)
 }
+
+/// 한 턴에 받는 의사결정 수 (요구 이력 104: 질문 창에 7개를 답한 턴에서 4개 상한이 결정을 버렸음)
+const DECISIONS_KEPT: usize = 8;
 
 /// 한 턴에 남기는 버린 항목의 수
 const DROPPED_KEPT: usize = 20;

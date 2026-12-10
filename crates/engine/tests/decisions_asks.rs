@@ -73,15 +73,18 @@ fn decisions_are_a_list_kept_outside_a_confirmed_turn_with_who_decided() {
 }
 
 #[test]
-fn a_decision_needs_who_decided_and_the_users_words_and_at_most_four_stay() {
+fn a_decision_needs_who_decided_and_the_users_words_and_at_most_eight_stay() {
     let f = second(base_turn2(json!({"decisions": [
         {"text": "누가 정했는지 모름", "by": "someone", "quote": "둘 다 만들어줘"},   // 모르는 값은 사용자로 채우지 않고 버린다
         {"text": "근거가 응답에만 있음", "by": "user", "quote": "끄기와 상태를 모두 만들었습니다"},   // 근거는 사용자 말에서
         {"text": "", "by": "user", "quote": "둘 다 만들어줘"}]})));
     assert_eq!(step(&f, 2)["decisions"], json!([]));
-    let many: Vec<Value> = (1..=6).map(|i| json!({"text": format!("요건 {i}"), "by": "user", "quote": "둘 다"})).collect();
+    // 한 턴에 8개까지 (요구 이력 104: 질문 창에 7개를 답한 턴에서 4개 상한이 결정을 버렸음)
+    let many: Vec<Value> = (1..=10).map(|i| json!({"text": format!("요건 {i}"), "by": "user", "quote": "둘 다"})).collect();
     let f = second(base_turn2(json!({"decisions": many})));
-    assert_eq!(step(&f, 2)["decisions"].as_array().unwrap().len(), 4);
+    let kept = step(&f, 2)["decisions"].as_array().unwrap().clone();
+    assert_eq!(kept.len(), 8);
+    assert_eq!(kept[7]["text"], "요건 8");
     let f = second(base_turn2(json!({})));
     assert_eq!(step(&f, 2)["decisions"], json!([]));         // 없으면 빈 목록 (칸은 늘 있다: 옛 흐름과 가르는 표시)
 }
@@ -420,4 +423,14 @@ fn merging_a_resent_request_clears_tool_failed() {
 fn the_prompt_says_not_to_repeat_a_known_request() {
     assert!(flow::HEAD.contains("아직 다루지 않았거나 진행 중인 같은 요청을 다시 보낸 것"));
     assert!(flow::HEAD.contains("이미 다룬 요청을 사용자가 다시 시키면 새 요청으로 넣는다"));
+}
+
+#[test]
+fn the_prompt_says_not_to_restate_a_past_decision_and_allows_eight() {
+    // 같은 요건을 다시 적어 결정이 쌓이던 것 (요구 이력 104)
+    let ts = turns();
+    let p = flow::build_prompt(&after_first(), &ts, &ts[1]);
+    assert!(p.contains("'지난 의사결정'에 이미 있는 요건을 다시 말한 것이면 decisions에 넣지 않는다"));
+    assert!(p.contains("같은 대상을 다른 값이나 방법으로 정했으면 넣고, 그 지난 결정의 id를 replaces에 넣는다"));
+    assert!(p.contains("한 턴에 여럿이면 모두(8개까지)") && !p.contains("4개까지"));
 }
