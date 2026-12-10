@@ -80,11 +80,15 @@ fn a_decision_needs_who_decided_and_the_users_words_and_at_most_eight_stay() {
         {"text": "", "by": "user", "quote": "둘 다 만들어줘"}]})));
     assert_eq!(step(&f, 2)["decisions"], json!([]));
     // 한 턴에 8개까지 (요구 이력 104: 질문 창에 7개를 답한 턴에서 4개 상한이 결정을 버렸음)
-    let many: Vec<Value> = (1..=10).map(|i| json!({"text": format!("요건 {i}"), "by": "user", "quote": "둘 다"})).collect();
+    // 버린 항목은 자리를 차지하지 않는다: 잘못된 항목을 앞에 섞어도 올바른 것 8개가 D2-1..D2-8로 남는다
+    let mut many: Vec<Value> = vec![json!({"text": "근거 없음", "by": "user", "quote": "하지 않은 말"}), json!({"text": "", "by": "user", "quote": "둘 다"})];
+    many.extend((1..=10).map(|i| json!({"text": format!("요건 {i}"), "by": "user", "quote": "둘 다"})));
     let f = second(base_turn2(json!({"decisions": many})));
     let kept = step(&f, 2)["decisions"].as_array().unwrap().clone();
     assert_eq!(kept.len(), 8);
+    assert_eq!(kept[0]["text"], "요건 1");
     assert_eq!(kept[7]["text"], "요건 8");
+    assert_eq!(kept[7]["id"], "D2-8");
     let f = second(base_turn2(json!({})));
     assert_eq!(step(&f, 2)["decisions"], json!([]));         // 없으면 빈 목록 (칸은 늘 있다: 옛 흐름과 가르는 표시)
 }
